@@ -1,6 +1,7 @@
 # Ambiente virtual
 venv/
 .env
+.secret_key
 
 # Python bytecode e caches
 __pycache__/
@@ -13,12 +14,16 @@ terminal_legado/__pycache__/
 *.tar.gz
 *.backup
 *.bak
+backups/
+staticfiles/
 
 # Arquivos gerados e relatórios temporários
 output/
 
-# Banco de dados de testes (não rastrear)
+# Banco de dados de testes e arquivos temporários WAL (não rastrear)
 db_teste.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
 
 # Editores e IDEs
 .vscode/

@@ -1,0 +1,615 @@
+/* ==========================================================================
+   Identidade Visual - Sistema de Intenções de Missa
+   Inspirada no PDF de apresentação (@rafa_16.dev):
+   - Fundo azul-celeste (#7FD8F7) com arcos concêntricos brancos nos cantos
+   - Cards brancos com contorno azul-marinho (#3B4973) e cantos arredondados
+   - Tipografia original sans-serif para alta legibilidade no balcão
+   - Detalhe dourado (#F5C400) inspirado na auréola do título
+   ========================================================================== */
+
+:root {
+    --catedral-sky: #7FD8F7;
+    --catedral-sky-soft: #EAF8FE;
+    --catedral-sky-border: #BBE8FA;
+    --catedral-navy: #3B4973;
+    --catedral-navy-dark: #283352;
+    --catedral-gold: #F5C400;
+    --catedral-ink: #2B3758;
+    --catedral-muted: #586788;
+
+    --font-display: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+    --bs-primary: #3B4973;
+    --bs-primary-rgb: 59, 73, 115;
+    --bs-link-color: #3B4973;
+    --bs-link-hover-color: #283352;
+    --bs-body-color: #2B3758;
+}
+
+/* Fundo azul-celeste com arcos concêntricos sutis nos cantos */
+body.tema-catedral {
+    background-color: var(--catedral-sky);
+    background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360' fill='none'%3E%3Ccircle cx='0' cy='0' r='80' stroke='%23FFFFFF' stroke-opacity='0.34' stroke-width='2.5'/%3E%3Ccircle cx='0' cy='0' r='130' stroke='%23FFFFFF' stroke-opacity='0.30' stroke-width='2.5'/%3E%3Ccircle cx='0' cy='0' r='180' stroke='%23FFFFFF' stroke-opacity='0.26' stroke-width='2.5'/%3E%3Ccircle cx='0' cy='0' r='230' stroke='%23FFFFFF' stroke-opacity='0.22' stroke-width='2.5'/%3E%3Ccircle cx='0' cy='0' r='280' stroke='%23FFFFFF' stroke-opacity='0.18' stroke-width='2.5'/%3E%3Ccircle cx='0' cy='0' r='330' stroke='%23FFFFFF' stroke-opacity='0.14' stroke-width='2.5'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360' fill='none'%3E%3Ccircle cx='360' cy='360' r='80' stroke='%23FFFFFF' stroke-opacity='0.34' stroke-width='2.5'/%3E%3Ccircle cx='360' cy='360' r='130' stroke='%23FFFFFF' stroke-opacity='0.30' stroke-width='2.5'/%3E%3Ccircle cx='360' cy='360' r='180' stroke='%23FFFFFF' stroke-opacity='0.26' stroke-width='2.5'/%3E%3Ccircle cx='360' cy='360' r='230' stroke='%23FFFFFF' stroke-opacity='0.22' stroke-width='2.5'/%3E%3Ccircle cx='360' cy='360' r='280' stroke='%23FFFFFF' stroke-opacity='0.18' stroke-width='2.5'/%3E%3Ccircle cx='360' cy='360' r='330' stroke='%23FFFFFF' stroke-opacity='0.14' stroke-width='2.5'/%3E%3C/svg%3E");
+    background-position: top left, bottom right;
+    background-repeat: no-repeat, no-repeat;
+    background-attachment: scroll, scroll;
+    font-family: var(--font-body);
+    color: var(--catedral-ink);
+}
+
+/* Tipografia */
+h1, h2, h3, .navbar-brand, .offcanvas-title, .titulo-pixel {
+    font-family: var(--font-body);
+    font-weight: 700;
+    letter-spacing: normal;
+}
+
+.texto-mono,
+.badge,
+.horario-destaque,
+.valor-destaque {
+    font-family: var(--font-body);
+}
+
+.text-primary {
+    color: var(--catedral-navy) !important;
+}
+
+.bg-primary {
+    background-color: var(--catedral-navy) !important;
+}
+
+/* Navbar e Offcanvas */
+.navbar-catedral {
+    background-color: var(--catedral-navy) !important;
+    border-bottom: 3px solid #25304F;
+}
+
+.navbar-brand-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.marca-catedral {
+    display: inline-block;
+    padding-top: 6px;
+    padding-left: 5px;
+    line-height: 1.2;
+    font-weight: 700;
+}
+
+.letra-com-aureola {
+    position: relative;
+    display: inline-block;
+}
+
+.aureola-sobre-i {
+    position: absolute;
+    top: -9px;
+    left: -8px;
+    width: 22px;
+    height: 11px;
+    pointer-events: none;
+    overflow: visible;
+}
+
+.btn-menu-hamburguer {
+    transition: background 0.2s ease;
+    border-radius: 10px;
+}
+
+.btn-menu-hamburguer:hover {
+    background: rgba(255, 255, 255, 0.18);
+}
+
+.offcanvas-catedral {
+    border-right: 2.5px solid var(--catedral-navy) !important;
+}
+
+.offcanvas-header-catedral {
+    background-color: var(--catedral-navy) !important;
+    color: #FFFFFF;
+    border-bottom: 3px solid #25304F;
+}
+
+/* Cards, Modais e Banners */
+.card-custom,
+.banner-cabecalho-catedral {
+    background-color: #FFFFFF !important;
+    border: 2.5px solid var(--catedral-navy) !important;
+    border-radius: 22px !important;
+    box-shadow: 0 4px 0 rgba(59, 73, 115, 0.14) !important;
+}
+
+.modal-content {
+    border: 2.5px solid var(--catedral-navy);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 6px 0 rgba(40, 51, 82, 0.18);
+}
+
+.transition-card {
+    transition: transform 0.15s ease;
+}
+
+.transition-card:hover {
+    transform: translateY(-3px);
+}
+
+/* Faixa de status nos cards das missas */
+.card-missa-timer {
+    position: relative;
+    overflow: hidden;
+}
+
+.card-missa-timer::before {
+    content: "";
+    display: block;
+    height: 8px;
+    width: 100%;
+    background-color: var(--catedral-navy);
+}
+
+.card-missa-timer.timer-verde::before {
+    background-color: #198754;
+}
+
+.card-missa-timer.timer-amarelo::before {
+    background-color: var(--catedral-gold);
+}
+
+.card-missa-timer.timer-vermelho::before {
+    background-color: #DC3545;
+}
+
+.card-missa-timer.timer-cinza::before {
+    background-color: #6C757D;
+}
+
+.box-horario-catedral {
+    background-color: var(--catedral-sky-soft) !important;
+    border: 1.5px solid var(--catedral-sky-border) !important;
+    border-radius: 14px;
+}
+
+.box-metrica-catedral {
+    background-color: var(--catedral-sky-soft) !important;
+    border: 1.5px solid var(--catedral-sky-border) !important;
+    border-radius: 12px;
+}
+
+/* Contraste sobre fundo azul-celeste */
+.btn-voltar-catedral {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    background-color: #FFFFFF;
+    color: var(--catedral-navy) !important;
+    border: 2px solid var(--catedral-navy);
+    border-radius: 999px;
+    padding: 0.4rem 0.95rem;
+    font-weight: 600;
+    font-size: 0.92rem;
+    text-decoration: none;
+    box-shadow: 0 3px 0 rgba(59, 73, 115, 0.16);
+    transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.btn-voltar-catedral:hover {
+    background-color: var(--catedral-sky-soft);
+    color: var(--catedral-navy-dark) !important;
+    transform: translateY(-1px);
+}
+
+.chip-paroquia {
+    display: inline-flex;
+    align-items: center;
+    background-color: rgba(255, 255, 255, 0.9);
+    color: var(--catedral-navy);
+    border: 1.5px solid var(--catedral-navy);
+    border-radius: 999px;
+    padding: 0.25rem 0.85rem;
+    font-family: var(--font-body);
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+/* Botões e controles */
+.btn {
+    border-radius: 10px;
+}
+
+.btn-primary {
+    background-color: var(--catedral-navy);
+    border-color: var(--catedral-navy-dark);
+    color: #FFFFFF;
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+    background-color: var(--catedral-navy-dark);
+    border-color: #1E2740;
+    color: #FFFFFF;
+}
+
+.btn-outline-dark {
+    border-color: var(--catedral-navy);
+    color: var(--catedral-navy);
+}
+
+.btn-outline-dark:hover {
+    background-color: var(--catedral-navy);
+    border-color: var(--catedral-navy);
+    color: #FFFFFF;
+}
+
+.badge-categoria {
+    font-size: 0.8rem;
+    padding: 6px 10px;
+    border-radius: 8px;
+}
+
+/* Accordions de Categorias Litúrgicas */
+.accordion-catedral .accordion-item {
+    border: 2px solid var(--catedral-navy) !important;
+    border-radius: 16px !important;
+    overflow: hidden;
+    background-color: #FFFFFF;
+}
+
+.accordion-catedral .accordion-button {
+    font-weight: 600;
+    color: var(--catedral-navy);
+}
+
+.accordion-catedral .accordion-button:not(.collapsed) {
+    background-color: var(--catedral-sky-soft);
+    color: var(--catedral-navy);
+    box-shadow: inset 0 -1.5px 0 var(--catedral-sky-border);
+}
+
+.accordion-catedral .accordion-button:focus {
+    box-shadow: 0 0 0 0.2rem rgba(59, 73, 115, 0.2);
+}
+
+/* Ícones monocromáticos das categorias litúrgicas (herdam currentColor) */
+.icone-categoria {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.3em;
+    height: 1.3em;
+    vertical-align: -0.2em;
+    line-height: 1;
+}
+
+.icone-categoria svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+/* Nav pills (listar.html) */
+.nav-pills-catedral {
+    background-color: #FFFFFF;
+    border: 2px solid var(--catedral-navy) !important;
+    border-radius: 16px !important;
+}
+
+.nav-pills-catedral .nav-link {
+    color: var(--catedral-navy);
+    border-radius: 10px;
+}
+
+.nav-pills-catedral .nav-link.active {
+    background-color: var(--catedral-navy);
+    color: #FFFFFF;
+}
+
+/* Formulários e tabelas */
+.form-control,
+.form-select {
+    border: 1.5px solid #9EB3D1;
+    border-radius: 10px;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--catedral-navy);
+    box-shadow: 0 0 0 0.2rem rgba(59, 73, 115, 0.18);
+}
+
+.opcao-perfil-label {
+    border: 1.5px solid #9EB3D1;
+    border-radius: 10px;
+    padding: 0.55rem 0.75rem;
+    background-color: #FFFFFF;
+    cursor: pointer;
+    transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.opcao-perfil-label:hover {
+    background-color: var(--catedral-sky-soft);
+    border-color: var(--catedral-navy);
+}
+
+.opcao-perfil-label:has(input:checked) {
+    background-color: var(--catedral-sky-soft);
+    border-color: var(--catedral-navy);
+    font-weight: 600;
+}
+
+.table thead.table-light th {
+    background-color: var(--catedral-sky-soft);
+    color: var(--catedral-navy);
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+}
+
+/* Alertas no tema */
+.alert {
+    border-radius: 14px;
+    border-width: 1.5px;
+}
+
+/* Rodapé e Créditos */
+footer.rodape-catedral {
+    background-color: #FFFFFF !important;
+    border-top: 2.5px solid var(--catedral-navy) !important;
+    color: var(--catedral-navy) !important;
+    font-family: var(--font-body);
+}
+
+.creditos-autor {
+    font-size: 0.78rem;
+}
+
+.link-credito {
+    color: var(--catedral-navy);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.link-credito:hover {
+    color: var(--catedral-navy-dark);
+    text-decoration: underline;
+}
+
+/* Botão de alternância de tema na barra superior */
+.btn-tema-toggle {
+    border: 1.5px solid rgba(255, 255, 255, 0.45);
+    border-radius: 10px;
+    padding: 0.28rem 0.55rem;
+    background-color: rgba(255, 255, 255, 0.12);
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-tema-toggle:hover {
+    background-color: rgba(255, 255, 255, 0.24);
+    border-color: #FFFFFF;
+}
+
+/* ==========================================================================
+   MODO ESCURO LEVE ([data-bs-theme="dark"])
+   ========================================================================== */
+
+[data-bs-theme="dark"] {
+    --bs-body-color: #E6F0FA;
+    --bs-body-bg: #0F1A2E;
+    --bs-link-color: #7FD8F7;
+    --bs-link-hover-color: #B4EAFC;
+}
+
+[data-bs-theme="dark"] body.tema-catedral {
+    background-color: #0F1A2E;
+    background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360' fill='none'%3E%3Ccircle cx='0' cy='0' r='80' stroke='%237FD8F7' stroke-opacity='0.14' stroke-width='2.5'/%3E%3Ccircle cx='0' cy='0' r='130' stroke='%237FD8F7' stroke-opacity='0.12' stroke-width='2.5'/%3E%3Ccircle cx='0' cy='0' r='180' stroke='%237FD8F7' stroke-opacity='0.10' stroke-width='2.5'/%3E%3Ccircle cx='0' cy='0' r='230' stroke='%237FD8F7' stroke-opacity='0.08' stroke-width='2.5'/%3E%3Ccircle cx='0' cy='0' r='280' stroke='%237FD8F7' stroke-opacity='0.06' stroke-width='2.5'/%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' viewBox='0 0 360 360' fill='none'%3E%3Ccircle cx='360' cy='360' r='80' stroke='%237FD8F7' stroke-opacity='0.14' stroke-width='2.5'/%3E%3Ccircle cx='360' cy='360' r='130' stroke='%237FD8F7' stroke-opacity='0.12' stroke-width='2.5'/%3E%3Ccircle cx='360' cy='360' r='180' stroke='%237FD8F7' stroke-opacity='0.10' stroke-width='2.5'/%3E%3Ccircle cx='360' cy='360' r='230' stroke='%237FD8F7' stroke-opacity='0.08' stroke-width='2.5'/%3E%3Ccircle cx='360' cy='360' r='280' stroke='%237FD8F7' stroke-opacity='0.06' stroke-width='2.5'/%3E%3C/svg%3E");
+    background-position: top left, bottom right;
+    background-repeat: no-repeat, no-repeat;
+    background-attachment: scroll, scroll;
+    color: #E6F0FA;
+}
+
+[data-bs-theme="dark"] .navbar-catedral {
+    background-color: #0B1324 !important;
+    border-bottom: 3px solid #263B63;
+}
+
+[data-bs-theme="dark"] .offcanvas-header-catedral {
+    background-color: #0B1324 !important;
+    border-bottom: 3px solid #263B63;
+}
+
+[data-bs-theme="dark"] .offcanvas-catedral {
+    background-color: #18253E !important;
+    border-right: 2.5px solid #4E86B5 !important;
+}
+
+[data-bs-theme="dark"] .card-custom,
+[data-bs-theme="dark"] .banner-cabecalho-catedral,
+[data-bs-theme="dark"] .modal-content {
+    background-color: #18253E !important;
+    border-color: #4E86B5 !important;
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35) !important;
+    color: #E6F0FA;
+}
+
+[data-bs-theme="dark"] .bg-white {
+    background-color: #18253E !important;
+}
+
+[data-bs-theme="dark"] .bg-light,
+[data-bs-theme="dark"] .box-horario-catedral,
+[data-bs-theme="dark"] .box-metrica-catedral,
+[data-bs-theme="dark"] .nav-pills-catedral {
+    background-color: #1F304F !important;
+    border-color: #36527D !important;
+    color: #E6F0FA !important;
+}
+
+[data-bs-theme="dark"] .text-primary {
+    color: #7FD8F7 !important;
+}
+
+[data-bs-theme="dark"] .text-dark {
+    color: #EEF6FF !important;
+}
+
+[data-bs-theme="dark"] .bg-warning.text-dark,
+[data-bs-theme="dark"] .btn-warning.text-dark,
+[data-bs-theme="dark"] .bg-info.text-dark,
+[data-bs-theme="dark"] .badge.text-dark {
+    color: #162033 !important;
+}
+
+[data-bs-theme="dark"] .bg-warning-subtle {
+    background-color: #3A3114 !important;
+    border-color: #C99E1A !important;
+    color: #FFF3CD !important;
+}
+
+[data-bs-theme="dark"] .bg-warning-subtle .text-dark,
+[data-bs-theme="dark"] .alert-warning .text-dark {
+    color: #FFF3CD !important;
+}
+
+[data-bs-theme="dark"] .text-muted,
+[data-bs-theme="dark"] .text-secondary {
+    color: #A9C2DE !important;
+}
+
+[data-bs-theme="dark"] .btn-voltar-catedral,
+[data-bs-theme="dark"] .chip-paroquia {
+    background-color: #18253E;
+    border-color: #7FD8F7;
+    color: #EAF6FF !important;
+}
+
+[data-bs-theme="dark"] .btn-voltar-catedral:hover {
+    background-color: #223659;
+    color: #FFFFFF !important;
+}
+
+[data-bs-theme="dark"] .btn-primary {
+    background-color: #2D5D9F;
+    border-color: #7FD8F7;
+    color: #FFFFFF;
+}
+
+[data-bs-theme="dark"] .btn-primary:hover,
+[data-bs-theme="dark"] .btn-primary:focus {
+    background-color: #3B74C4;
+    border-color: #B4EAFC;
+}
+
+[data-bs-theme="dark"] .btn-outline-dark,
+[data-bs-theme="dark"] .btn-outline-secondary {
+    color: #D7E8FA;
+    border-color: #5B7CA8;
+}
+
+[data-bs-theme="dark"] .btn-outline-dark:hover,
+[data-bs-theme="dark"] .btn-outline-secondary:hover {
+    background-color: #24395E;
+    border-color: #7FD8F7;
+    color: #FFFFFF;
+}
+
+[data-bs-theme="dark"] .accordion-catedral .accordion-item {
+    border-color: #4E86B5 !important;
+    background-color: #18253E;
+}
+
+[data-bs-theme="dark"] .accordion-catedral .accordion-button {
+    background-color: #18253E !important;
+    color: #EEF6FF !important;
+}
+
+[data-bs-theme="dark"] .accordion-catedral .accordion-button:not(.collapsed) {
+    background-color: #223659 !important;
+    color: #7FD8F7 !important;
+    box-shadow: inset 0 -1.5px 0 #36527D;
+}
+
+[data-bs-theme="dark"] .list-group-item {
+    background-color: #18253E;
+    border-color: #314B73;
+    color: #E6F0FA;
+}
+
+[data-bs-theme="dark"] .list-group-item-action:hover {
+    background-color: #223659;
+    color: #FFFFFF;
+}
+
+[data-bs-theme="dark"] .table {
+    --bs-table-bg: #18253E;
+    --bs-table-color: #E6F0FA;
+    --bs-table-striped-bg: #1D2C48;
+    --bs-table-striped-color: #E6F0FA;
+    --bs-table-hover-bg: #223659;
+    --bs-table-hover-color: #FFFFFF;
+    border-color: #36527D !important;
+}
+
+[data-bs-theme="dark"] .table thead.table-light th {
+    background-color: #1F304F !important;
+    color: #7FD8F7 !important;
+    border-color: #36527D;
+}
+
+[data-bs-theme="dark"] .form-control,
+[data-bs-theme="dark"] .form-select,
+[data-bs-theme="dark"] .opcao-perfil-label {
+    background-color: #132036;
+    border-color: #415F8C;
+    color: #EEF6FF;
+}
+
+[data-bs-theme="dark"] .form-control::placeholder {
+    color: #8CA7C9;
+}
+
+[data-bs-theme="dark"] .opcao-perfil-label:hover,
+[data-bs-theme="dark"] .opcao-perfil-label:has(input:checked) {
+    background-color: #223659;
+    border-color: #7FD8F7;
+}
+
+[data-bs-theme="dark"] .dropdown-menu {
+    background-color: #18253E;
+    border: 1.5px solid #4E86B5;
+}
+
+[data-bs-theme="dark"] .dropdown-item:hover {
+    background-color: #223659;
+}
+
+[data-bs-theme="dark"] .nav-pills-catedral .nav-link {
+    color: #D7E8FA;
+}
+
+[data-bs-theme="dark"] .nav-pills-catedral .nav-link.active {
+    background-color: #2D5D9F;
+    color: #FFFFFF;
+}
+
+[data-bs-theme="dark"] footer.rodape-catedral {
+    background-color: #111C31 !important;
+    border-top: 2.5px solid #36527D !important;
+    color: #C8DDF5 !important;
+}
+
+[data-bs-theme="dark"] .link-credito {
+    color: #7FD8F7;
+}
+
+[data-bs-theme="dark"] .link-credito:hover {
+    color: #B4EAFC;
+}

@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+
+{% block title %}Auditoria &amp; Backups - Intenções de Missa{% endblock %}
+
+{% block content %}
+<div class="container pb-5">
+    <div class="mb-3">
+        <a href="{% url 'painel_missas' %}" class="btn-voltar-catedral">
+            <i class="bi bi-arrow-left"></i> Voltar ao Painel de Missas
+        </a>
+    </div>
+
+    {% if alertas_integridade %}
+        <div class="alert alert-danger shadow-sm mb-4">
+            <h5 class="fw-bold mb-1"><i class="bi bi-exclamation-octagon-fill me-2"></i>Alerta de Integridade Detectado!</h5>
+            <p class="mb-2 small">A verificação criptográfica (SHA-256) identificou divergência manual no banco SQLite nas seguintes missas:</p>
+            <ul class="mb-0 small">
+                {% for a in alertas_integridade %}
+                    <li>Missa <strong>{{ a.missa }}</strong> (a partir do registro #{{ a.registro_id }})</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% else %}
+        <div class="alert alert-success shadow-sm mb-4 d-flex align-items-center justify-content-between">
+            <div>
+                <i class="bi bi-shield-fill-check me-2 fs-5"></i>
+                <strong>Integridade Verificada (SHA-256):</strong> Todos os registros de caixa encadeados estão íntegros.
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Resumo por Operador + Backups -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-7">
+            <div class="card card-custom p-4 bg-white h-100">
+                <h5 class="fw-bold text-primary mb-3"><i class="bi bi-person-lines-fill me-2"></i>Resumo por Voluntário / Operador</h5>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle border mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Operador</th>
+                                <th>Perfil</th>
+                                <th>Intenções</th>
+                                <th>Pagamentos Quitados</th>
+                                <th>Total Recebido (Sessão)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for r in resumo_operadores %}
+                            <tr>
+                                <td class="fw-semibold">{{ r.nome }}</td>
+                                <td><span class="badge bg-secondary">{{ r.perfil }}</span></td>
+                                <td>{{ r.qtd_intencoes }}</td>
+                                <td>{{ r.qtd_pagamentos }}</td>
+                                <td class="fw-bold text-success">R$ {{ r.total_recebido|floatformat:2 }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card card-custom p-4 bg-white h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold text-primary mb-0"><i class="bi bi-hdd-stack-fill me-2"></i>Backups Locais</h5>
+                    <form method="POST" action="{% url 'gerar_backup_sistema' %}" class="m-0">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-primary fw-semibold">
+                            <i class="bi bi-plus-circle me-1"></i> Gerar Agora
+                        </button>
+                    </form>
+                </div>
+                {% if backups %}
+                    <ul class="list-group list-group-flush border rounded small" style="max-height: 220px; overflow-y: auto;">
+                        {% for b in backups %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center py-2">
+                            <div>
+                                <strong class="d-block text-dark">{{ b.nome }}</strong>
+                                <span class="text-muted">{{ b.modificado_em|date:"d/m/Y H:i" }}</span>
+                            </div>
+                            <a href="{% url 'baixar_backup_arquivo' b.nome %}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-download"></i>
+                            </a>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="text-muted small mb-0">Nenhum backup gerado ainda.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtro e Trilha Geral -->
+    <div class="card card-custom p-4 bg-white">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 border-bottom pb-3 mb-3">
+            <div>
+                <h5 class="fw-bold text-primary mb-1"><i class="bi bi-journal-check me-2"></i>Trilha de Auditoria por Operador</h5>
+                <small class="text-muted">Exibindo até os 200 eventos mais recentes.</small>
+            </div>
+            <form method="GET" class="d-flex flex-wrap gap-2">
+                <select name="operador" class="form-select form-select-sm" style="width: auto;">
+                    <option value="">Todos os operadores</option>
+                    {% for op in operadores %}
+                        <option value="{{ op.id }}" {% if operador_selecionado == op.id|stringformat:"s" %}selected{% endif %}>
+                            {{ op.get_full_name|default:op.username }}
+                        </option>
+                    {% endfor %}
+                </select>
+                <select name="missa" class="form-select form-select-sm" style="width: auto;">
+                    <option value="">Todas as missas</option>
+                    {% for m in todas_missas %}
+                        <option value="{{ m.id }}" {% if missa_selecionada == m.id|stringformat:"s" %}selected{% endif %}>
+                            {{ m.data|date:"d/m/Y" }} - {{ m.horario|time:"H:i" }}h
+                        </option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-sm btn-primary">Filtrar</button>
+                <a href="{% url 'auditoria_sistema' %}" class="btn btn-sm btn-outline-secondary">Limpar</a>
+            </form>
+        </div>
+
+        {% if registros %}
+            <ul class="list-group list-group-flush border rounded">
+                {% for reg in registros %}
+                <li class="list-group-item py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <span class="badge bg-light text-dark border me-1">{{ reg.criado_em|date:"d/m/Y H:i:s" }}</span>
+                        <span class="badge bg-primary me-1">Missa {{ reg.missa.data|date:"d/m" }} {{ reg.missa.horario|time:"H:i" }}h</span>
+                        <span class="badge bg-info text-dark me-2">
+                            <i class="bi bi-person-fill me-1"></i>
+                            {% if reg.operador %}{{ reg.operador.get_full_name|default:reg.operador.username }}{% else %}Legado{% endif %}
+                        </span>
+                        <span>{{ reg.texto }}</span>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <div class="alert alert-light border text-muted mb-0">Nenhum registro encontrado para este filtro.</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

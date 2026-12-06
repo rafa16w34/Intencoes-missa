@@ -1,4 +1,6 @@
+import hashlib
 from datetime import datetime, timedelta
+from django.conf import settings
 from django.db import models
 from django.utils import timezone
 
@@ -172,6 +174,22 @@ class Pagamento(models.Model):
     nome_pix = models.CharField(max_length=100, blank=True, verbose_name="Nome de quem fez o Pix")
     criado_em = models.DateTimeField(auto_now_add=True)
     pago_em = models.DateTimeField(null=True, blank=True, verbose_name="Data/Hora da Quitação")
+    operador_criacao = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='pagamentos_criados',
+        verbose_name="Criado por",
+    )
+    operador_quitacao = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='pagamentos_quitados',
+        verbose_name="Quitado por",
+    )
 
     class Meta:
         verbose_name = "Pagamento"
@@ -195,13 +213,73 @@ class Pagamento(models.Model):
 
 class RegistroCaixa(models.Model):
     missa = models.ForeignKey(Missa, on_delete=models.CASCADE, related_name='registros_auditoria')
+    operador = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='registros_caixa',
+        verbose_name="Operador Responsável",
+    )
     texto = models.TextField(verbose_name="Texto do Registro")
+    hash_integridade = models.CharField(
+        max_length=64,
+        blank=True,
+        editable=False,
+        verbose_name="Hash de Integridade (SHA-256)",
+    )
     criado_em = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         verbose_name = "Registro de Caixa"
         verbose_name_plural = "Registros de Caixa"
-        ordering = ['criado_em']
+        ordering = ['criado_em', 'id']
+
+    @staticmethod
+    def _calcular_hash(hash_anterior, missa_id, operador_id, texto):
+        carga = f"{hash_anterior}|{missa_id}|{operador_id or ''}|{texto}"
+        return hashlib.sha256(carga.encode('utf-8')).hexdigest()
+
+    def save(self, *args, **kwargs):
+        if not self.pk and not self.hash_integridade:
+            ultimo = (
+                RegistroCaixa.objects
+                .filter(missa_id=self.missa_id)
+                .order_by('-id')
+                .first()
+            )
+            hash_anterior = (ultimo.hash_integridade if ultimo else '') or 'GENESIS'
+            self.hash_integridade = self._calcular_hash(
+                hash_anterior, self.missa_id, self.operador_id, self.texto
+            )
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def verificar_integridade_missa(cls, missa):
+        """
+        Verifica se algum registro de auditoria desta missa foi alterado ou apagado
+        diretamente no arquivo SQLite. Retorna (integro: bool, registro_id_falha: Optional[int]).
+        """
+        registros = list(cls.objects.filter(missa=missa).order_by('id'))
+        hash_anterior = 'GENESIS'
+        iniciou_cadeia = False
+
+        for reg in registros:
+            if not reg.hash_integridade:
+                if iniciou_cadeia:
+                    return False, reg.id
+                hash_anterior = 'GENESIS'
+                continue
+
+            iniciou_cadeia = True
+            esperado = cls._calcular_hash(
+                hash_anterior, reg.missa_id, reg.operador_id, reg.texto
+            )
+            if reg.hash_integridade != esperado:
+                return False, reg.id
+            hash_anterior = reg.hash_integridade
+
+        return True, None
 
     def __str__(self):
         return f"[{self.criado_em.strftime('%d/%m/%Y %H:%M')}] {self.texto}"
@@ -229,6 +307,14 @@ class IntencaoMissa(models.Model):
     pagamento = models.ForeignKey(
         Pagamento, null=True, blank=True, on_delete=models.SET_NULL,
         related_name='intencoes_pagas', verbose_name="Pagamento"
+    )
+    operador = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='intencoes_registradas',
+        verbose_name="Cadastrado por",
     )
     criado_em = models.DateTimeField(auto_now_add=True)
 

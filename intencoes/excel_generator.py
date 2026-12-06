@@ -4,6 +4,7 @@ from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 from django.utils import timezone
 from .models import VALOR_UNITARIO_INTENCAO
+from .permissoes import obter_nome_exibicao
 
 ORDEM_BLOCOS = [
     ("honra", "HONRA E LOUVOR"),
@@ -253,14 +254,15 @@ def gerar_excel_missa(missa):
     ws_caixa.cell(row=curr_row, column=2).border = borda_fina
     curr_row += 1
 
-    registros = missa.registros_auditoria.all().order_by('criado_em')
+    registros = missa.registros_auditoria.select_related('operador').order_by('criado_em', 'id')
     if registros.exists():
         for reg in registros:
             c_dh = ws_caixa.cell(row=curr_row, column=1, value=reg.criado_em.strftime('%d/%m/%Y %H:%M:%S'))
             c_dh.border = borda_fina
             c_dh.font = Font(name="Arial", size=9)
             ws_caixa.merge_cells(start_row=curr_row, start_column=2, end_row=curr_row, end_column=4)
-            c_tx = ws_caixa.cell(row=curr_row, column=2, value=reg.texto)
+            texto_reg = f"[Op: {obter_nome_exibicao(reg.operador)}] {reg.texto}" if reg.operador_id else reg.texto
+            c_tx = ws_caixa.cell(row=curr_row, column=2, value=texto_reg)
             c_tx.border = borda_fina
             c_tx.font = Font(name="Arial", size=9)
             curr_row += 1

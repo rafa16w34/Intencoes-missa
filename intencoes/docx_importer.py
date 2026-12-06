@@ -106,7 +106,7 @@ def extrair_data_e_horario_docx(doc):
     return data_detectada, horario_detectado
 
 
-def importar_docx_para_missa(arquivo, missa_padrao=None):
+def importar_docx_para_missa(arquivo, missa_padrao=None, operador=None):
     """
     Lê um arquivo .docx e:
     1. Detecta data e horário para buscar ou criar a Missa correspondente (caso não informada).
@@ -181,6 +181,7 @@ def importar_docx_para_missa(arquivo, missa_padrao=None):
                         missa=missa_final,
                         nome_intencao=linha.strip().title(),
                         tipo=tipo_final,
+                        operador=operador,
                     )
 
                     if eh_sessao_categoria:
@@ -197,7 +198,9 @@ def importar_docx_para_missa(arquivo, missa_padrao=None):
             valor_total=valor_secretaria,
             valor_recebido=valor_secretaria,
             doacao=0,
-            nome_pix='Importação Secretaria Paroquial'
+            nome_pix='Importação Secretaria Paroquial',
+            operador_criacao=operador,
+            operador_quitacao=operador,
         )
         for item in itens_secretaria:
             item.pagamento = pagamento_secretaria
@@ -205,6 +208,7 @@ def importar_docx_para_missa(arquivo, missa_padrao=None):
 
         RegistroCaixa.objects.create(
             missa=missa_final,
+            operador=operador,
             texto=f"Lote prévio da SECRETARIA importado via DOCX ({len(itens_secretaria)} intenções - R$ {valor_secretaria:.2f})"
         )
 
@@ -217,7 +221,9 @@ def importar_docx_para_missa(arquivo, missa_padrao=None):
             valor_total=valor_sessao,
             valor_recebido=valor_sessao,
             doacao=0,
-            nome_pix='Importação Sessão (com *)'
+            nome_pix='Importação Sessão (com *)',
+            operador_criacao=operador,
+            operador_quitacao=operador,
         )
         for item in itens_sessao:
             item.pagamento = pagamento_sessao
@@ -225,6 +231,7 @@ def importar_docx_para_missa(arquivo, missa_padrao=None):
 
         RegistroCaixa.objects.create(
             missa=missa_final,
+            operador=operador,
             texto=f"Lote da SESSÃO identificado com asterisco (*) importado via DOCX ({len(itens_sessao)} intenções - R$ {valor_sessao:.2f})"
         )
 

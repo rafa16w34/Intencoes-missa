@@ -1,5 +1,6 @@
 import os
 from datetime import date, time, timedelta
+from django.contrib.auth import get_user_model
 from django.test import TestCase, Client
 from django.urls import reverse
 from django.utils import timezone
@@ -15,6 +16,15 @@ from openpyxl import load_workbook
 class IntencoesMissaTests(TestCase):
     def setUp(self):
         self.client = Client()
+        User = get_user_model()
+        self.operador = User.objects.create_user(
+            username='voluntario_teste',
+            password='SenhaForte123',
+            first_name='João',
+            last_name='Voluntário',
+        )
+        self.client.force_login(self.operador)
+
         agora = timezone.localtime()
         data_futura = (agora + timedelta(days=2)).date()
         self.missa = Missa.objects.create(
@@ -459,3 +469,343 @@ class IntencoesMissaTests(TestCase):
         # O asterisco deve ter sido removido do nome
         self.assertNotIn('*', it_ses1.nome_intencao)
         self.assertEqual(it_ses1.nome_intencao, 'Jose Balcao Um')
+
+    def test_assets_100_offline_sem_cdn(self):
+        from django.conf import settings
+
+        rotas = [
+            reverse('painel_missas'),
+            reverse('detalhes_missa', kwargs={'missa_id': self.missa.id}),
+            reverse('cadastrar_intencao', kwargs={'missa_id': self.missa.id}),
+            reverse('caixa_missa', kwargs={'missa_id': self.missa.id}),
+        ]
+        for url in rotas:
+            res = self.client.get(url)
+            self.assertEqual(res.status_code, 200)
+            html = res.content.decode('utf-8')
+            self.assertNotIn('cdn.jsdelivr.net', html)
+            self.assertNotIn('fonts.googleapis.com', html)
+            self.assertNotIn('css/fonts.css', html)
+            self.assertNotIn('bi-book-half', html)
+            self.assertIn('tema_catedral.css', html)
+            self.assertIn('bootstrap.min.css', html)
+            self.assertIn('aureola-sobre-i', html)
+            self.assertIn('Rafael Alves Faria', html)
+            self.assertIn('@rafa_16.dev', html)
+            self.assertIn('github.com/rafa16w34', html)
+            self.assertIn('2025', html)
+
+        res_login = Client().get(reverse('entrar'))
+        self.assertEqual(res_login.status_code, 200)
+        html_login = res_login.content.decode('utf-8')
+        self.assertNotIn('cdn.jsdelivr.net', html_login)
+        self.assertIn('tema_catedral.css', html_login)
+
+        arquivos_estaticos = [
+            'vendor/bootstrap/bootstrap.min.css',
+            'vendor/bootstrap/bootstrap.bundle.min.js',
+            'vendor/bootstrap-icons/bootstrap-icons.min.css',
+            'vendor/bootstrap-icons/fonts/bootstrap-icons.woff2',
+            'vendor/bootstrap-icons/fonts/bootstrap-icons.woff',
+            'css/tema_catedral.css',
+        ]
+        for rel_path in arquivos_estaticos:
+            full_path = os.path.join(settings.BASE_DIR, 'static', rel_path)
+            self.assertTrue(os.path.exists(full_path), f"Arquivo estático ausente: {rel_path}")
+            self.assertGreater(os.path.getsize(full_path), 0, f"Arquivo estático vazio: {rel_path}")
+
+    def test_novos_icones_monocromaticos_categorias(self):
+        p_pago = Pagamento.objects.create(
+            missa=self.missa, forma='dinheiro', status='pago', valor_total=3.00, valor_recebido=3.00
+        )
+        IntencaoMissa.objects.create(
+            missa=self.missa, nome_intencao='Teste Icones', tipo='acao_gracas', pagamento=p_pago
+        )
+        res = self.client.get(reverse('detalhes_missa', kwargs={'missa_id': self.missa.id}))
+        self.assertEqual(res.status_code, 200)
+        html = res.content.decode('utf-8')
+
+        for chave in ('acao_gracas', 'intencao', 'setimo', 'falecido'):
+            marcador = f'data-icone-categoria="{chave}"'
+            self.assertIn(marcador, html)
+            trecho = html.split(marcador, 1)[1].split('</span>', 1)[0]
+            self.assertIn('<svg', trecho)
+            self.assertIn('currentColor', trecho)
+
+    def test_compatibilidade_sintaxe_python38(self):
+        import ast
+        from django.conf import settings
+
+        base = settings.BASE_DIR
+        arquivos_py = [
+            os.path.join(base, 'manage.py'),
+            os.path.join(base, 'run_server.py'),
+        ]
+        for pasta in ('core', 'intencoes'):
+            for raiz, _, nomes in os.walk(os.path.join(base, pasta)):
+                if '__pycache__' in raiz:
+                    continue
+                for nome in nomes:
+                    if nome.endswith('.py'):
+                        arquivos_py.append(os.path.join(raiz, nome))
+
+        self.assertGreater(len(arquivos_py), 10)
+        for caminho in arquivos_py:
+            with open(caminho, 'r', encoding='utf-8') as f:
+                codigo = f.read()
+            ast.parse(codigo, filename=caminho, feature_version=(3, 8))
+
+    def test_seguranca_settings_e_secret_key(self):
+        import tempfile
+        from django.conf import settings
+        from core.settings import _carregar_ou_gerar_secret_key
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            chave_1 = _carregar_ou_gerar_secret_key(tmp_dir)
+            self.assertTrue(len(chave_1) >= 40)
+            self.assertTrue(os.path.exists(os.path.join(tmp_dir, '.secret_key')))
+            chave_2 = _carregar_ou_gerar_secret_key(tmp_dir)
+            self.assertEqual(chave_1, chave_2)
+
+        self.assertEqual(settings.DEFAULT_AUTO_FIELD, 'django.db.models.BigAutoField')
+        self.assertIn('whitenoise.middleware.WhiteNoiseMiddleware', settings.MIDDLEWARE)
+        self.assertTrue(settings.SESSION_EXPIRE_AT_BROWSER_CLOSE)
+        self.assertEqual(settings.SESSION_COOKIE_AGE, 1800)
+        self.assertTrue(settings.SESSION_COOKIE_HTTPONLY)
+
+    def test_sqlite_wal_mode_em_arquivo(self):
+        import contextlib
+        import sqlite3
+        import tempfile
+        from types import SimpleNamespace
+        from intencoes.apps import configurar_pragmas_sqlite
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            db_file = os.path.join(tmp_dir, 'teste_wal.sqlite3')
+            conn = sqlite3.connect(db_file)
+            try:
+                wrapper = SimpleNamespace(
+                    vendor='sqlite',
+                    settings_dict={'NAME': db_file},
+                    cursor=lambda: contextlib.closing(conn.cursor()),
+                )
+                configurar_pragmas_sqlite(sender=None, connection=wrapper)
+                modo = conn.execute('PRAGMA journal_mode;').fetchone()[0]
+                fk = conn.execute('PRAGMA foreign_keys;').fetchone()[0]
+                self.assertEqual(modo.lower(), 'wal')
+                self.assertEqual(fk, 1)
+            finally:
+                conn.close()
+
+    def test_backup_sqlite_rotacao_e_diario(self):
+        import json
+        import sqlite3
+        import tempfile
+        import time as py_time
+        import zipfile
+        from intencoes.backup_service import criar_backup_sqlite, garantir_backup_diario, listar_backups
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            db_file = os.path.join(tmp_dir, 'origem.sqlite3')
+            bkp_dir = os.path.join(tmp_dir, 'backups')
+
+            conn = sqlite3.connect(db_file)
+            conn.execute('CREATE TABLE teste_bkp (id INTEGER PRIMARY KEY, nome TEXT);')
+            conn.execute("INSERT INTO teste_bkp (nome) VALUES ('Catedral');")
+            conn.commit()
+            conn.close()
+
+            # 1. Backup diário cria apenas 1 vez por dia
+            bkp_diario_1 = garantir_backup_diario(origem_path=db_file, destino_dir=bkp_dir)
+            bkp_diario_2 = garantir_backup_diario(origem_path=db_file, destino_dir=bkp_dir)
+            self.assertIsNotNone(bkp_diario_1)
+            self.assertEqual(bkp_diario_1, bkp_diario_2)
+            self.assertEqual(len(listar_backups(bkp_dir)), 1)
+
+            # Verifica integridade do zip e do banco interno
+            with zipfile.ZipFile(bkp_diario_1, 'r') as zf:
+                nomes = zf.namelist()
+                self.assertIn('origem.sqlite3', nomes)
+                self.assertIn('metadata.json', nomes)
+                meta = json.loads(zf.read('metadata.json').decode('utf-8'))
+                self.assertEqual(meta['motivo'], 'diario')
+                zf.extract('origem.sqlite3', tmp_dir)
+
+            conn_ext = sqlite3.connect(os.path.join(tmp_dir, 'origem.sqlite3'))
+            val = conn_ext.execute('SELECT nome FROM teste_bkp;').fetchone()[0]
+            conn_ext.close()
+            self.assertEqual(val, 'Catedral')
+
+            # 2. Rotação mantendo no máximo 3 backups
+            for idx in range(4):
+                py_time.sleep(0.02)
+                criar_backup_sqlite(origem_path=db_file, destino_dir=bkp_dir, motivo=f'rot_{idx}', max_backups=3)
+
+            self.assertEqual(len(listar_backups(bkp_dir)), 3)
+
+    def test_pdf_fallback_erro_amigavel(self):
+        from unittest.mock import patch
+        from intencoes.pdf_generator import ConversorPDFIndisponivelError, gerar_pdf_missa
+
+        p_pago = Pagamento.objects.create(
+            missa=self.missa, forma='dinheiro', status='pago', valor_total=3.00, valor_recebido=3.00
+        )
+        IntencaoMissa.objects.create(
+            missa=self.missa, nome_intencao='Teste Sem Conversor', tipo='honra', pagamento=p_pago
+        )
+
+        with patch('intencoes.pdf_generator.encontrar_libreoffice', return_value=None), \
+             patch('intencoes.pdf_generator.os.name', 'posix'):
+            with self.assertRaises(ConversorPDFIndisponivelError):
+                gerar_pdf_missa(self.missa)
+
+            res = self.client.get(reverse('baixar_pdf', kwargs={'missa_id': self.missa.id}), follow=True)
+            self.assertEqual(res.status_code, 200)
+            self.assertContains(res, 'Nenhum conversor de PDF')
+
+    def test_bloqueio_sem_login_redireciona_para_entrar(self):
+        anonimo = Client()
+        res = anonimo.get(reverse('painel_missas'))
+        self.assertEqual(res.status_code, 302)
+        self.assertIn(reverse('entrar'), res['Location'])
+
+        # Logout via POST redireciona para tela de login e revoga sessão
+        res_sair = self.client.post(reverse('sair'))
+        self.assertEqual(res_sair.status_code, 302)
+        self.assertIn(reverse('entrar'), res_sair['Location'])
+        res_apos = self.client.get(reverse('painel_missas'))
+        self.assertEqual(res_apos.status_code, 302)
+        self.assertIn(reverse('entrar'), res_apos['Location'])
+
+    def test_primeiro_acesso_bootstrap_admin(self):
+        User = get_user_model()
+        User.objects.all().delete()
+
+        anonimo = Client()
+        res_get = anonimo.get(reverse('entrar'))
+        self.assertEqual(res_get.status_code, 200)
+        self.assertContains(res_get, 'Criar Administrador')
+
+        res_post = anonimo.post(reverse('entrar'), {
+            'username': 'rafa',
+            'nome_completo': 'Rafael Alves Faria',
+            'senha': 'SenhaSuperSegura123',
+            'confirmar_senha': 'SenhaSuperSegura123',
+        })
+        self.assertRedirects(res_post, reverse('painel_missas'))
+        admin_criado = User.objects.get(username='rafa')
+        self.assertTrue(admin_criado.is_superuser)
+
+        # Após existir 1 usuário, a tela /entrar/ não permite mais criar admin
+        anonimo_2 = Client()
+        res_login_normal = anonimo_2.get(reverse('entrar'))
+        self.assertNotContains(res_login_normal, 'Criar Administrador')
+        self.assertContains(res_login_normal, 'Identificação do Operador')
+
+    def test_permissoes_voluntario_secretaria_admin(self):
+        from intencoes.permissoes import GRUPO_ADMIN, GRUPO_SECRETARIA, definir_perfil_usuario
+
+        User = get_user_model()
+
+        # Voluntário comum NÃO acessa auditoria nem gestão de equipe
+        self.assertRedirects(self.client.get(reverse('auditoria_sistema')), reverse('painel_missas'))
+        self.assertRedirects(self.client.get(reverse('gestao_equipe')), reverse('painel_missas'))
+
+        # Secretaria acessa auditoria e protege contra Path Traversal em backup, mas NÃO acessa equipe
+        sec = User.objects.create_user(username='sec_teste', password='SenhaForte123')
+        definir_perfil_usuario(sec, GRUPO_SECRETARIA)
+        self.client.force_login(sec)
+        self.assertEqual(self.client.get(reverse('auditoria_sistema')).status_code, 200)
+        self.assertRedirects(self.client.get(reverse('gestao_equipe')), reverse('painel_missas'))
+        res_traversal = self.client.get(reverse('baixar_backup_arquivo', kwargs={'nome_arquivo': '..db.sqlite3'}))
+        self.assertEqual(res_traversal.status_code, 404)
+
+        # Administrador acessa ambos e não pode desativar a si mesmo
+        adm = User.objects.create_user(username='adm_teste', password='SenhaForte123')
+        definir_perfil_usuario(adm, GRUPO_ADMIN)
+        self.client.force_login(adm)
+        self.assertEqual(self.client.get(reverse('auditoria_sistema')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('gestao_equipe')).status_code, 200)
+        self.client.post(reverse('alternar_ativo_usuario', kwargs={'user_id': adm.id}))
+        adm.refresh_from_db()
+        self.assertTrue(adm.is_active)
+
+    def test_vinculo_operador_e_integridade_hash_caixa(self):
+        self.client.post(
+            reverse('cadastrar_intencao', kwargs={'missa_id': self.missa.id}),
+            {'nome_intencao': 'jose pereira', 'tipo': 'falecido'},
+        )
+        self.client.post(
+            reverse('pagamento', kwargs={'missa_id': self.missa.id}),
+            {'forma': 'dinheiro', 'valor_recebido': '3.00', 'doacao': '0.00', 'nome_pix': ''},
+        )
+
+        intencao = IntencaoMissa.objects.first()
+        pagamento = Pagamento.objects.filter(status='pago').first()
+        self.assertEqual(intencao.operador, self.operador)
+        self.assertEqual(pagamento.operador_criacao, self.operador)
+        self.assertEqual(pagamento.operador_quitacao, self.operador)
+
+        # Cadeia íntegra
+        integro, falha_id = RegistroCaixa.verificar_integridade_missa(self.missa)
+        self.assertTrue(integro)
+        self.assertIsNone(falha_id)
+
+        # Simula adulteração direta no banco SQLite por fora do Django
+        reg = RegistroCaixa.objects.filter(missa=self.missa).first()
+        RegistroCaixa.objects.filter(pk=reg.pk).update(texto='Valor adulterado manualmente')
+
+        integro_apos, falha_apos = RegistroCaixa.verificar_integridade_missa(self.missa)
+        self.assertFalse(integro_apos)
+        self.assertEqual(falha_apos, reg.pk)
+
+    def test_criar_voluntario_pela_tela_equipe_sem_select_nativo(self):
+        from django.conf import settings
+        from intencoes.permissoes import GRUPO_ADMIN, GRUPO_VOLUNTARIO, definir_perfil_usuario
+
+        User = get_user_model()
+        adm = User.objects.create_user(username='adm_equipe', password='SenhaForte123')
+        definir_perfil_usuario(adm, GRUPO_ADMIN)
+        self.client.force_login(adm)
+
+        res_get = self.client.get(reverse('gestao_equipe'))
+        self.assertEqual(res_get.status_code, 200)
+        html = res_get.content.decode('utf-8')
+        self.assertNotIn('<select name="perfil"', html)
+        self.assertIn('type="radio"', html)
+        self.assertIn('name="perfil"', html)
+
+        res_post = self.client.post(reverse('gestao_equipe'), {
+            'username': 'maria.dizimo',
+            'nome_completo': 'Maria Aparecida',
+            'perfil': GRUPO_VOLUNTARIO,
+            'senha': 'SenhaVoluntario123',
+            'confirmar_senha': 'SenhaVoluntario123',
+        })
+        self.assertRedirects(res_post, reverse('gestao_equipe'))
+        novo = User.objects.get(username='maria.dizimo')
+        self.assertTrue(novo.groups.filter(name=GRUPO_VOLUNTARIO).exists())
+
+        css_path = os.path.join(settings.BASE_DIR, 'static', 'css', 'tema_catedral.css')
+        with open(css_path, 'r', encoding='utf-8') as f:
+            self.assertNotIn('background-attachment: fixed', f.read())
+
+    def test_modo_escuro_presente_nos_templates_e_css(self):
+        from django.conf import settings
+
+        for res in (self.client.get(reverse('painel_missas')), Client().get(reverse('entrar'))):
+            self.assertEqual(res.status_code, 200)
+            html = res.content.decode('utf-8')
+            self.assertIn('id="btn-alternar-tema"', html)
+            self.assertIn('id="btn-alternar-tema-menu"', html)
+            self.assertIn('alternarModoEscuro()', html)
+            self.assertIn('tema_catedral_modo', html)
+            self.assertIn('bi-moon-stars-fill', html)
+
+        css_path = os.path.join(settings.BASE_DIR, 'static', 'css', 'tema_catedral.css')
+        with open(css_path, 'r', encoding='utf-8') as f:
+            css = f.read()
+        self.assertIn('[data-bs-theme="dark"]', css)
+        self.assertNotIn('background-attachment: fixed', css)
+
+

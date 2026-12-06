@@ -1,7 +1,18 @@
 from django.urls import path
-from . import views
+from . import auth_views, views
 
 urlpatterns = [
+    # Autenticação, Equipe e Auditoria (Fase 3)
+    path('entrar/', auth_views.entrar_view, name='entrar'),
+    path('sair/', auth_views.sair_view, name='sair'),
+    path('minha-conta/senha/', auth_views.alterar_minha_senha_view, name='alterar_minha_senha'),
+    path('equipe/', auth_views.gestao_equipe_view, name='gestao_equipe'),
+    path('equipe/<int:user_id>/alternar-ativo/', auth_views.alternar_ativo_usuario_view, name='alternar_ativo_usuario'),
+    path('equipe/<int:user_id>/redefinir-senha/', auth_views.redefinir_senha_usuario_view, name='redefinir_senha_usuario'),
+    path('auditoria/', auth_views.auditoria_sistema_view, name='auditoria_sistema'),
+    path('auditoria/gerar-backup/', auth_views.gerar_backup_sistema_view, name='gerar_backup_sistema'),
+    path('auditoria/backups/<str:nome_arquivo>/', auth_views.baixar_backup_arquivo_view, name='baixar_backup_arquivo'),
+
     # Painel inicial com os cards ("quadrados em sequência")
     path('', views.painel_missas, name='painel_missas'),
     path('painel/', views.painel_missas, name='listar_intencoes'),
