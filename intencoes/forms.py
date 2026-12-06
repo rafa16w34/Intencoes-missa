@@ -74,3 +74,145 @@ class UploadDocxForm(forms.Form):
         label="Selecione o arquivo Word (.docx)",
         widget=forms.FileInput(attrs={'class': 'form-control', 'accept': '.docx'})
     )
+
+
+from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm
+from .permissoes import GRUPO_ADMIN, GRUPO_SECRETARIA, GRUPO_VOLUNTARIO
+
+User = get_user_model()
+
+
+class LoginOperadorForm(AuthenticationForm):
+    username = forms.CharField(
+        label="Usuário (Login)",
+        widget=forms.TextInput(attrs={
+            'class': 'form-control form-control-lg',
+            'placeholder': 'Ex: maria.silva',
+            'autofocus': True,
+            'autocomplete': 'off',
+            'autocapitalize': 'none',
+        }),
+    )
+    password = forms.CharField(
+        label="Senha",
+        strip=False,
+        widget=forms.PasswordInput(attrs={
+            'class': 'form-control form-control-lg',
+            'placeholder': 'Digite sua senha',
+            'autocomplete': 'new-password',
+        }),
+    )
+
+
+class AlterarMinhaSenhaForm(PasswordChangeForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs.update({
+                'class': 'form-control',
+                'autocomplete': 'new-password',
+            })
+
+
+class _BaseCriacaoOperadorForm(forms.Form):
+    username = forms.CharField(
+        label="Login de Acesso",
+        max_length=150,
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Ex: joao.dizimo',
+            'autocomplete': 'off',
+        }),
+    )
+    nome_completo = forms.CharField(
+        label="Nome Completo do Voluntário / Funcionário",
+        max_length=150,
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Ex: João Batista da Silva',
+            'autocomplete': 'off',
+        }),
+    )
+    senha = forms.CharField(
+        label="Senha Inicial",
+        min_length=6,
+        widget=forms.PasswordInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Mínimo de 6 caracteres',
+            'autocomplete': 'new-password',
+        }),
+    )
+    confirmar_senha = forms.CharField(
+        label="Confirmar Senha Inicial",
+        min_length=6,
+        widget=forms.PasswordInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Repita a senha',
+            'autocomplete': 'new-password',
+        }),
+    )
+
+    def clean_username(self):
+        username = self.cleaned_data['username'].strip().lower()
+        if User.objects.filter(username__iexact=username).exists():
+            raise ValidationError("Já existe uma conta cadastrada com este login.")
+        return username
+
+    def clean(self):
+        cleaned = super().clean()
+        s1 = cleaned.get('senha')
+        s2 = cleaned.get('confirmar_senha')
+        if s1 and s2 and s1 != s2:
+            self.add_error('confirmar_senha', 'As duas senhas digitadas não conferem.')
+        return cleaned
+
+
+class CriarOperadorForm(_BaseCriacaoOperadorForm):
+    PERFIL_CHOICES = [
+        (GRUPO_VOLUNTARIO, 'Voluntário (Atendimento de Balcão)'),
+        (GRUPO_SECRETARIA, 'Secretaria (Consulta, Relatórios e Auditoria)'),
+        (GRUPO_ADMIN, 'Administrador (Gestão Completa)'),
+    ]
+
+    field_order = ['username', 'nome_completo', 'perfil', 'senha', 'confirmar_senha']
+
+    perfil = forms.ChoiceField(
+        label="Perfil de Permissão",
+        choices=PERFIL_CHOICES,
+        initial=GRUPO_VOLUNTARIO,
+        widget=forms.RadioSelect(attrs={'class': 'form-check-input mt-0'}),
+    )
+
+
+class PrimeiroAdminForm(_BaseCriacaoOperadorForm):
+    """Formulário exibido apenas quando não existe nenhum usuário cadastrado no banco."""
+
+
+class RedefinirSenhaOperadorForm(forms.Form):
+    nova_senha = forms.CharField(
+        label="Nova Senha",
+        min_length=6,
+        widget=forms.PasswordInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Nova senha (mín. 6 caracteres)',
+            'autocomplete': 'new-password',
+        }),
+    )
+    confirmar_senha = forms.CharField(
+        label="Confirmar Nova Senha",
+        min_length=6,
+        widget=forms.PasswordInput(attrs={
+            'class': 'form-control',
+            'placeholder': 'Repita a nova senha',
+            'autocomplete': 'new-password',
+        }),
+    )
+
+    def clean(self):
+        cleaned = super().clean()
+        s1 = cleaned.get('nova_senha')
+        s2 = cleaned.get('confirmar_senha')
+        if s1 and s2 and s1 != s2:
+            self.add_error('confirmar_senha', 'As senhas não conferem.')
+        return cleaned

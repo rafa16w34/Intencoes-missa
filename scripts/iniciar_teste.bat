@@ -10,5 +10,6 @@ echo    Banco de dados: db_teste.sqlite3
 echo    (Nao afeta os dados oficiais da Catedral)
 echo ==========================================
 set DJANGO_DB=db_teste.sqlite3
-python manage.py runserver
+set DJANGO_DEBUG=1
+python run_server.py --abrir-navegador --sem-backup
 pause

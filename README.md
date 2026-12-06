@@ -75,26 +75,46 @@ Intencoes-missa/
 pip install -r requirements.txt
 ```
 
-### 3. Iniciar o Sistema
+### 3. Comandos Rápidos (Copiar e Colar)
 
-#### No Linux / macOS:
-```bash
-./iniciar.sh
-```
-*(ou `./scripts/iniciar_oficial.sh`)*
+#### Iniciar o Programa Real (Banco Oficial: `db.sqlite3`)
+- **Via atalho**: `./iniciar.sh` (Linux/macOS) ou clique duas vezes em `iniciar.bat` (Windows).
+- **Via terminal (Linux/macOS)**:
+  ```bash
+  unset DJANGO_DB
+  ./venv/bin/python manage.py runserver
+  ```
+- **Via terminal (Windows / CMD)**:
+  ```cmd
+  set DJANGO_DB=
+  venv\Scripts\python.exe manage.py runserver
+  ```
 
-#### No Windows:
-Basta dar dois cliques em **`iniciar.bat`** na raiz do projeto *(ou `scripts\iniciar_oficial.bat`)*.
+#### Iniciar o Programa de Testes (Banco de Testes: `db_teste.sqlite3`)
+Não altera os dados oficiais da Catedral (`db.sqlite3`).
+- **Via atalho**: `./scripts/iniciar_teste.sh` (Linux/macOS) ou `scripts\iniciar_teste.bat` (Windows).
+- **Via terminal (Linux/macOS)**:
+  ```bash
+  DJANGO_DB=db_teste.sqlite3 ./venv/bin/python manage.py runserver
+  ```
+- **Via terminal (Windows / CMD)**:
+  ```cmd
+  set DJANGO_DB=db_teste.sqlite3
+  venv\Scripts\python.exe manage.py runserver
+  ```
+
+#### Excluir / Zerar o Banco de Testes (`db_teste.sqlite3`)
+- **Via atalho**: `./scripts/zerar_banco_teste.sh` (Linux/macOS) ou `scripts\zerar_banco_teste.bat` (Windows).
+- **Via terminal (Linux/macOS)** — apaga o banco e recria vazio:
+  ```bash
+  rm -f db_teste.sqlite3 && DJANGO_DB=db_teste.sqlite3 ./venv/bin/python manage.py migrate
+  ```
+- **Via terminal (Windows / CMD)** — apaga o banco e recria vazio:
+  ```cmd
+  del db_teste.sqlite3 && set DJANGO_DB=db_teste.sqlite3 && venv\Scripts\python.exe manage.py migrate
+  ```
 
 O sistema abrirá no endereço local: **`http://127.0.0.1:8000/`**.
-
----
-
-## Modo de Testes (Ambiente Seguro)
-Para treinar atendentes ou realizar testes sem alterar os dados oficiais da paróquia:
-- **Linux**: `./scripts/iniciar_teste.sh`
-- **Windows**: `scripts\iniciar_teste.bat`
-- **Para limpar o banco de testes**: `./scripts/zerar_banco_teste.sh` ou `scripts\zerar_banco_teste.bat`.
 
 ---
 

@@ -5,17 +5,17 @@
 {% block content %}
 <div class="container pb-5">
     <!-- Navegação de Retorno Controlada -->
-    <div class="mb-3 d-flex justify-content-between align-items-center">
+    <div class="mb-3 d-flex justify-content-between align-items-center gap-2">
         {% if intencoes_pendentes %}
-            <button type="button" class="btn btn-link text-decoration-none text-muted p-0" onclick="confirmarSaida()">
-                <i class="bi bi-arrow-left me-1"></i> Voltar para esta missa
+            <button type="button" class="btn-voltar-catedral" onclick="confirmarSaida()">
+                <i class="bi bi-arrow-left"></i> Voltar para esta missa
             </button>
         {% else %}
-            <a href="{% url 'detalhes_missa' missa.id %}" class="text-decoration-none text-muted">
-                <i class="bi bi-arrow-left me-1"></i> Voltar para esta missa
+            <a href="{% url 'detalhes_missa' missa.id %}" class="btn-voltar-catedral">
+                <i class="bi bi-arrow-left"></i> Voltar para esta missa
             </a>
         {% endif %}
-        <span class="badge bg-light text-secondary border">Atendimento Individual</span>
+        <span class="chip-paroquia">Atendimento Individual</span>
     </div>
 
     <div class="row g-4">
@@ -64,9 +64,9 @@
                     <div class="alert alert-primary py-2 px-3 mb-3">
                         <div class="d-flex justify-content-between align-items-center">
                             <span>Total Parcial:</span>
-                            <span class="fs-4 fw-bold">R$ {{ valor_total|floatformat:2 }}</span>
+                            <span class="fs-4 fw-bold valor-destaque">R$ {{ valor_total|floatformat:2 }}</span>
                         </div>
-                        <small class="text-muted">{{ intencoes_pendentes|length }} x R$ {{ valor_unitario|floatformat:2 }}</small>
+                        <small class="text-muted texto-mono">{{ intencoes_pendentes|length }} x R$ {{ valor_unitario|floatformat:2 }}</small>
                     </div>
 
                     <p class="small text-muted mb-2">Intenções adicionadas para esta pessoa:</p>

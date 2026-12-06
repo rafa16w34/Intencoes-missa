@@ -5,11 +5,11 @@
 {% block content %}
 <div class="container pb-5" style="max-width: 720px;">
     <!-- Navegação de Retorno Controlada -->
-    <div class="mb-3 d-flex justify-content-between align-items-center">
-        <a href="{% url 'cadastrar_intencao' missa.id %}" class="text-decoration-none text-muted">
-            <i class="bi bi-arrow-left me-1"></i> ← Voltar e marcar mais intenções
+    <div class="mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <a href="{% url 'cadastrar_intencao' missa.id %}" class="btn-voltar-catedral">
+            <i class="bi bi-arrow-left"></i> Voltar e marcar mais intenções
         </a>
-        <button type="button" class="btn btn-sm btn-outline-warning text-dark" onclick="abrirAvisoPendente()">
+        <button type="button" class="btn btn-sm btn-warning fw-semibold border border-dark" onclick="abrirAvisoPendente()">
             <i class="bi bi-pause-circle me-1"></i> Salvar como Pendente e Voltar
         </button>
     </div>
@@ -39,7 +39,7 @@
         <div class="alert alert-primary d-flex justify-content-between align-items-center mb-4 p-3">
             <div>
                 <span class="text-muted d-block small">Valor Total Deste Lote:</span>
-                <span class="fs-3 fw-bold text-primary">R$ {{ valor_total|floatformat:2 }}</span>
+                <span class="fs-3 fw-bold text-primary valor-destaque">R$ {{ valor_total|floatformat:2 }}</span>
             </div>
             <span class="badge bg-primary-subtle text-primary border border-primary px-3 py-2 fs-6">
                 {{ intencoes_pendentes|length }} x R$ 3,00

@@ -4,19 +4,21 @@
 
 {% block content %}
 <div class="container pb-5">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h2 class="fw-bold mb-1">Painel de Intenções de Missa</h2>
-            <p class="text-muted mb-0">Gerencie celebrações, marque intenções e gere as folhas oficiais da paróquia.</p>
+    <div class="banner-cabecalho-catedral p-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <h2 class="fw-bold mb-1 text-primary">Painel de Intenções de Missa</h2>
+                <p class="text-muted mb-0">Gerencie celebrações, marque intenções e gere as folhas oficiais da paróquia.</p>
+            </div>
+            <a href="{% url 'criar_missa' %}" class="btn btn-primary shadow-sm">
+                <i class="bi bi-calendar-plus me-1"></i> + Nova Missa
+            </a>
         </div>
-        <a href="{% url 'criar_missa' %}" class="btn btn-primary shadow-sm">
-            <i class="bi bi-calendar-plus me-1"></i> + Nova Missa
-        </a>
     </div>
 
     {% if lista_missas %}
         <!-- Navegação por Abas das Missas -->
-        <ul class="nav nav-pills mb-3 bg-white p-2 rounded shadow-sm border" id="missasTab" role="tablist">
+        <ul class="nav nav-pills nav-pills-catedral mb-3 p-2 shadow-sm" id="missasTab" role="tablist">
             {% for missa in lista_missas %}
                 <li class="nav-item me-1" role="presentation">
                     <button class="nav-link {% if missa_ativa_id == missa.id or not missa_ativa_id and forloop.first %}active{% endif %}"
@@ -93,29 +95,29 @@
                         <!-- Resumo Financeiro da Missa -->
                         <div class="row g-3 mb-4">
                             <div class="col-6 col-md-3">
-                                <div class="p-3 bg-light rounded text-center border">
+                                <div class="p-3 box-metrica-catedral text-center">
                                     <span class="text-muted small d-block">Total de Intenções</span>
-                                    <strong class="fs-4 text-dark">{{ missa.intencoes.count }}</strong>
+                                    <strong class="fs-4 text-dark valor-destaque">{{ missa.intencoes.count }}</strong>
                                 </div>
                             </div>
                             <div class="col-6 col-md-3">
-                                <div class="p-3 bg-light rounded text-center border">
+                                <div class="p-3 box-metrica-catedral text-center">
                                     <span class="text-muted small d-block">Total Arrecadado</span>
-                                    <strong class="fs-4 text-success">R$ {{ missa.total_arrecadado|floatformat:2 }}</strong>
+                                    <strong class="fs-4 text-success valor-destaque">R$ {{ missa.total_arrecadado|floatformat:2 }}</strong>
                                 </div>
                             </div>
                             <div class="col-6 col-md-3">
-                                <div class="p-3 bg-light rounded text-center border">
+                                <div class="p-3 box-metrica-catedral text-center">
                                     <span class="text-muted small d-block">Em Dinheiro</span>
-                                    <strong class="fs-4 text-primary">R$ {{ missa.total_dinheiro|floatformat:2 }}</strong>
+                                    <strong class="fs-4 text-primary valor-destaque">R$ {{ missa.total_dinheiro|floatformat:2 }}</strong>
                                 </div>
                             </div>
                             <div class="col-6 col-md-3">
-                                <div class="p-3 bg-light rounded text-center border">
+                                <div class="p-3 box-metrica-catedral text-center">
                                     <span class="text-muted small d-block">Em Pix (+ Doações)</span>
-                                    <strong class="fs-4 text-info">R$ {{ missa.total_pix|floatformat:2 }}</strong>
+                                    <strong class="fs-4 text-info valor-destaque">R$ {{ missa.total_pix|floatformat:2 }}</strong>
                                     {% if missa.total_doacao > 0 %}
-                                        <small class="text-muted d-block">(R$ {{ missa.total_doacao|floatformat:2 }} doado)</small>
+                                        <small class="text-muted d-block texto-mono">(R$ {{ missa.total_doacao|floatformat:2 }} doado)</small>
                                     {% endif %}
                                 </div>
                             </div>

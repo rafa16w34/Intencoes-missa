@@ -8,16 +8,17 @@ from .docx_generator import gerar_docx_missa
 from .docx_importer import importar_docx_para_missa
 from .excel_generator import gerar_excel_missa
 from .pdf_generator import gerar_pdf_missa
+from .permissoes import obter_nome_exibicao
 
 CATEGORIAS_LITURGICAS = [
-    ('honra', 'Honra e Louvor', 'bi-stars', 'bg-secondary'),
-    ('niver', 'Aniversários Natalícios', 'bi-cake2', 'bg-warning text-dark'),
-    ('casamento', 'Aniversário de Casamento', 'bi-heart', 'bg-primary'),
-    ('acao_gracas', 'Ação de Graças', 'bi-hand-thumbs-up', 'bg-success'),
-    ('intencao', 'Intenções Particulares', 'bi-bookmark-heart', 'bg-secondary'),
-    ('saude', 'Recuperação de Saúde', 'bi-heart-pulse', 'bg-info text-dark'),
-    ('setimo', '7° Dia', 'bi-flower1', 'bg-danger'),
-    ('falecido', 'Irmãos Falecidos', 'bi-cloud-sun', 'bg-dark'),
+    ('honra', 'Honra e Louvor', 'icone-honra', 'bg-secondary'),
+    ('niver', 'Aniversários Natalícios', 'icone-niver', 'bg-warning text-dark'),
+    ('casamento', 'Aniversário de Casamento', 'icone-casamento', 'bg-primary'),
+    ('acao_gracas', 'Ação de Graças', 'icone-acao-gracas', 'bg-success'),
+    ('intencao', 'Intenções Particulares', 'icone-intencao', 'bg-secondary'),
+    ('saude', 'Recuperação de Saúde', 'icone-saude', 'bg-info text-dark'),
+    ('setimo', '7° Dia', 'icone-setimo', 'bg-danger'),
+    ('falecido', 'Irmãos Falecidos', 'icone-falecido', 'bg-dark'),
 ]
 
 
@@ -39,13 +40,15 @@ def _obter_ou_criar_lote(request, missa):
         lote = Pagamento.objects.filter(id=lote_id, missa=missa, status='pendente').first()
 
     if not lote:
+        operador_atual = request.user if request.user.is_authenticated else None
         lote = Pagamento.objects.create(
             missa=missa,
             forma='pendente',
             status='pendente',
             valor_total=0,
             valor_recebido=0,
-            doacao=0
+            doacao=0,
+            operador_criacao=operador_atual,
         )
         request.session[chave] = lote.id
 
@@ -121,6 +124,7 @@ def cadastrar_intencao(request, missa_id):
             intencao = form.save(commit=False)
             intencao.missa = missa
             intencao.pagamento = lote_pagamento
+            intencao.operador = request.user if request.user.is_authenticated else None
             intencao.save()
 
             # Atualiza o total do lote daquela pessoa
@@ -178,8 +182,10 @@ def salvar_lote_pendente(request, missa_id):
             valor = lote.valor_total
 
             # Registra na auditoria de caixa
+            operador_atual = request.user if request.user.is_authenticated else None
             RegistroCaixa.objects.create(
                 missa=missa,
+                operador=operador_atual,
                 texto=f"Lote #{lote.id} com {qtd} intenção(ões) marcado com PAGAMENTO PENDENTE (R$ {valor:.2f}): {nomes}"
             )
 
@@ -247,8 +253,10 @@ def pagamento(request, missa_id, pagamento_id=None):
             lote_obj.valor_recebido = form.cleaned_data['valor_recebido']
             lote_obj.doacao = form.cleaned_data['doacao']
             lote_obj.nome_pix = form.cleaned_data['nome_pix']
+            operador_atual = request.user if request.user.is_authenticated else None
             lote_obj.status = 'pago'
             lote_obj.pago_em = timezone.now()
+            lote_obj.operador_quitacao = operador_atual
             lote_obj.save()
 
             # Registra a confirmação na auditoria do caixa
@@ -256,6 +264,7 @@ def pagamento(request, missa_id, pagamento_id=None):
             doacao_str = f" (Doação: R$ {lote_obj.doacao:.2f})" if lote_obj.doacao > 0 else ""
             RegistroCaixa.objects.create(
                 missa=missa,
+                operador=operador_atual,
                 texto=f"Pagamento CONFIRMADO (Lote #{lote_obj.id} - R$ {lote_obj.valor_total:.2f} via {lote_obj.get_forma_display()}{titular_pix}{doacao_str})"
             )
 
@@ -292,6 +301,7 @@ def excluir_lote_pendente(request, missa_id, pagamento_id):
 
     RegistroCaixa.objects.create(
         missa=missa,
+        operador=request.user if request.user.is_authenticated else None,
         texto=f"Lote #{pagamento_id} com {qtd} intenção(ões) pendente(s) foi CANCELADO e descartado."
     )
 
@@ -340,6 +350,11 @@ def excluir_intencao(request, intencao_id):
     if request.method == 'POST':
         nome = intencao.nome_intencao
         intencao.delete()
+        RegistroCaixa.objects.create(
+            missa=missa,
+            operador=request.user if request.user.is_authenticated else None,
+            texto=f"Intenção '{nome}' foi EXCLUÍDA da celebração.",
+        )
         messages.success(request, f"Intenção '{nome}' excluída com sucesso.")
         return redirect('detalhes_missa', missa_id=missa.id)
 
@@ -416,7 +431,7 @@ def gerar_texto_registro_caixa(missa):
 
     pagamentos_confirmados = missa.pagamentos.filter(status='pago').order_by('-pago_em', '-criado_em')
     pagamentos_pix = pagamentos_confirmados.filter(forma='pix')
-    registros_auditoria = missa.registros_auditoria.all().order_by('criado_em')
+    registros_auditoria = missa.registros_auditoria.select_related('operador').order_by('criado_em', 'id')
 
     linhas = [
         "=== REGISTRO DE CAIXA - CATEDRAL DIVINO ESPÍRITO SANTO ===",
@@ -449,7 +464,8 @@ def gerar_texto_registro_caixa(missa):
     linhas.append("--- TRILHA DE AUDITORIA E MOVIMENTAÇÃO (HISTÓRICO) ---")
     if registros_auditoria.exists():
         for reg in registros_auditoria:
-            linhas.append(f"[{reg.criado_em.strftime('%d/%m/%Y %H:%M:%S')}] {reg.texto}")
+            op_txt = f" [Op: {obter_nome_exibicao(reg.operador)}]" if reg.operador_id else ""
+            linhas.append(f"[{reg.criado_em.strftime('%d/%m/%Y %H:%M:%S')}]{op_txt} {reg.texto}")
     else:
         linhas.append("Nenhum registro de auditoria gerado ainda.")
 
@@ -462,10 +478,11 @@ def gerar_texto_registro_caixa(missa):
 def caixa_missa(request, missa_id):
     """Exibe o fechamento de caixa financeiro da missa com histórico de auditoria completo."""
     missa = get_object_or_404(Missa, pk=missa_id)
-    pagamentos_confirmados = missa.pagamentos.filter(status='pago').order_by('-pago_em', '-criado_em')
+    pagamentos_confirmados = missa.pagamentos.filter(status='pago').select_related('operador_quitacao').order_by('-pago_em', '-criado_em')
     pagamentos_pendentes = missa.pagamentos.filter(status='pendente').order_by('-criado_em')
     pagamentos_pix = pagamentos_confirmados.filter(forma='pix')
-    registros_auditoria = missa.registros_auditoria.all().order_by('criado_em')
+    registros_auditoria = missa.registros_auditoria.select_related('operador').order_by('criado_em', 'id')
+    integridade_ok, _ = RegistroCaixa.verificar_integridade_missa(missa)
 
     formato = request.GET.get('exportar')
     if formato == 'xlsx':
@@ -501,6 +518,7 @@ def caixa_missa(request, missa_id):
         'intencoes_pix': intencoes_pix,
         'doacoes_feitas': doacoes_feitas,
         'texto_registro': texto_registro,
+        'integridade_ok': integridade_ok,
     })
 
 
@@ -517,11 +535,15 @@ def importar_docx_view(request, missa_id=None):
         if form.is_valid():
             arquivo = request.FILES['arquivo']
             try:
-                missa_final, qtd, criada = importar_docx_para_missa(arquivo, missa_padrao)
+                operador_atual = request.user if request.user.is_authenticated else None
+                missa_final, qtd, criada = importar_docx_para_missa(
+                    arquivo, missa_padrao, operador=operador_atual
+                )
                 msg_missa = "criada automaticamente" if criada else "atualizada"
 
                 RegistroCaixa.objects.create(
                     missa=missa_final,
+                    operador=operador_atual,
                     texto=f"Lote prévio da SECRETARIA importado via DOCX ({qtd} intenções - R$ {qtd*VALOR_UNITARIO_INTENCAO:.2f})"
                 )
 

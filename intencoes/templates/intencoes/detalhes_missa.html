@@ -6,11 +6,11 @@
 <div class="container pb-5">
 
     <!-- Navegação de Retorno ao Painel Principal -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <a href="{% url 'painel_missas' %}" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left me-1"></i> ← Voltar ao Painel de Missas
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <a href="{% url 'painel_missas' %}" class="btn-voltar-catedral">
+            <i class="bi bi-arrow-left"></i> Voltar ao Painel de Missas
         </a>
-        <span class="text-muted small">Catedral do Divino Espírito Santo &bull; Divinópolis/MG</span>
+        <span class="chip-paroquia">Catedral do Divino Espírito Santo &bull; Divinópolis/MG</span>
     </div>
 
     <!-- Banner se a Missa estiver Encerrada (+3h) -->
@@ -169,9 +169,9 @@
 
         {% if total_intencoes > 0 %}
             <!-- Accordion / Dropdowns com cada Categoria Litúrgica -->
-            <div class="accordion mb-4" id="accordionCategorias">
+            <div class="accordion accordion-catedral mb-4" id="accordionCategorias">
                 {% for cat in intencoes_por_categoria %}
-                <div class="accordion-item mb-2 border rounded shadow-sm overflow-hidden">
+                <div class="accordion-item mb-2 shadow-sm overflow-hidden">
                     <h2 class="accordion-header" id="heading-{{ cat.chave }}">
                         <button class="accordion-button {% if cat.total == 0 %}collapsed bg-light text-muted{% else %}bg-white text-dark{% endif %} fw-semibold py-3"
                                 type="button"
@@ -180,8 +180,8 @@
                                 aria-expanded="{% if cat.total > 0 %}true{% else %}false{% endif %}"
                                 aria-controls="collapse-{{ cat.chave }}">
                             <div class="d-flex align-items-center justify-content-between w-100 pe-3">
-                                <div>
-                                    <i class="bi {{ cat.icone }} me-2 text-primary fs-5 align-middle"></i>
+                                <div class="d-flex align-items-center">
+                                    {% include 'intencoes/partials/icone_categoria.html' with chave=cat.chave extra_class='me-2 text-primary fs-5' %}
                                     <span class="align-middle fs-6">{{ cat.nome }}</span>
                                 </div>
                                 <div>
@@ -317,41 +317,41 @@
             <div class="row g-3 mb-3">
                 <!-- 1. Intenções Pagas na Sessão -->
                 <div class="col-6 col-md-4 col-lg">
-                    <div class="p-3 bg-light rounded text-center border h-100">
+                    <div class="p-3 box-metrica-catedral text-center h-100">
                         <span class="text-muted small d-block mb-1">
                             <i class="bi bi-person-check text-primary me-1"></i>Intenções da Sessão
                         </span>
-                        <strong class="fs-4 text-primary">{{ missa.intencoes_sessao_count }}</strong>
+                        <strong class="fs-4 text-primary valor-destaque">{{ missa.intencoes_sessao_count }}</strong>
                     </div>
                 </div>
 
                 <!-- 2. Total Arrecadado na Sessão -->
                 <div class="col-6 col-md-4 col-lg">
-                    <div class="p-3 bg-light rounded text-center border h-100">
+                    <div class="p-3 box-metrica-catedral text-center h-100">
                         <span class="text-muted small d-block mb-1">
                             <i class="bi bi-cash-stack text-success me-1"></i>Total da Sessão
                         </span>
-                        <strong class="fs-4 text-success">R$ {{ missa.total_sessao|floatformat:2 }}</strong>
+                        <strong class="fs-4 text-success valor-destaque">R$ {{ missa.total_sessao|floatformat:2 }}</strong>
                     </div>
                 </div>
 
                 <!-- 3. Em Dinheiro -->
                 <div class="col-6 col-md-4 col-lg">
-                    <div class="p-3 bg-light rounded text-center border h-100">
+                    <div class="p-3 box-metrica-catedral text-center h-100">
                         <span class="text-muted small d-block mb-1">
                             <i class="bi bi-cash me-1 text-primary"></i>Dinheiro em Caixa
                         </span>
-                        <strong class="fs-4 text-primary">R$ {{ missa.total_dinheiro|floatformat:2 }}</strong>
+                        <strong class="fs-4 text-primary valor-destaque">R$ {{ missa.total_dinheiro|floatformat:2 }}</strong>
                     </div>
                 </div>
 
                 <!-- 4. Em Pix (Exclusivo Pix) -->
                 <div class="col-6 col-md-4 col-lg">
-                    <div class="p-3 bg-light rounded text-center border h-100">
+                    <div class="p-3 box-metrica-catedral text-center h-100">
                         <span class="text-muted small d-block mb-1">
                             <i class="bi bi-qr-code text-info me-1"></i>Pix da Sessão
                         </span>
-                        <strong class="fs-4 text-info">R$ {{ missa.total_pix|floatformat:2 }}</strong>
+                        <strong class="fs-4 text-info valor-destaque">R$ {{ missa.total_pix|floatformat:2 }}</strong>
                     </div>
                 </div>
 
@@ -361,7 +361,7 @@
                         <span class="text-dark small d-block mb-1 fw-semibold">
                             <i class="bi bi-heart-fill text-danger me-1"></i>Doações do Troco
                         </span>
-                        <strong class="fs-4 text-dark">R$ {{ missa.total_doacao|floatformat:2 }}</strong>
+                        <strong class="fs-4 text-dark valor-destaque">R$ {{ missa.total_doacao|floatformat:2 }}</strong>
                     </div>
                 </div>
             </div>
