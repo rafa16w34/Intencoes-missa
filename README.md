@@ -54,7 +54,6 @@ Intencoes-missa/
 │   ├── iniciar_teste.sh / .bat
 │   └── zerar_banco_teste.sh / .bat
 │── exemplo/                   # Arquivo docx de exemplo para importação
-│── terminal_legado/           # Versão histórica original que operava via terminal (CLI)
 │── iniciar.sh / iniciar.bat   # Atalhos rápidos na raiz para execução
 │── db.sqlite3                 # Banco de dados SQLite oficial
 │── manage.py                  # CLI do Django

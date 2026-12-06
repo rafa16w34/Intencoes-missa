@@ -8,7 +8,7 @@
 
 ## 1. Visão Geral e Motivação da Migração
 
-O sistema nasceu como uma aplicação inteiramente de terminal (`terminal_legado/`, originalmente `src/`) para agilizar a marcação de intenções no balcão antes das missas, controlar dinheiro/Pix e gerar a folha oficial da diocese.
+O sistema nasceu como uma aplicação inteiramente de terminal (preservada na branch `versao-legado`) para agilizar a marcação de intenções no balcão antes das missas, controlar dinheiro/Pix e gerar a folha oficial da diocese.
 
 A migração para **Django** foi feita para:
 - Tornar o uso acessível a secretárias e voluntários leigos via navegador;
@@ -33,7 +33,6 @@ A migração para **Django** foi feita para:
 - `scripts/`: Scripts `.sh` e `.bat` para ambiente oficial, modo de testes e limpeza do banco de testes.
 - `iniciar.sh` / `iniciar.bat`: Atalhos na raiz para abrir rapidamente o sistema oficial.
 - `exemplo/`: Contém `intencoes.docx` para demonstração e testes de importação.
-- `terminal_legado/`: Código histórico original de terminal preservado apenas para consulta.
 
 ---
 
