@@ -19,8 +19,8 @@ staticfiles/
 # Arquivos gerados e relatórios temporários
 output/
 
-# Banco de dados de testes e arquivos temporários WAL (não rastrear)
-db_teste.sqlite3
+# Bancos de dados SQLite e arquivos temporários WAL (não rastrear)
+*.sqlite3
 *.sqlite3-wal
 *.sqlite3-shm
 
